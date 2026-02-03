@@ -1,0 +1,182 @@
+asyncapi: 2.6.0
+info:
+  title: Smart Home Event Bus
+  version: 0.0.1
+  description: >
+    Асинхронное взаимодействие между микросервисами (pub/sub).
+    Home service публикует события в Event Log service и Telemetry service.
+
+defaultContentType: application/json
+
+servers:
+  eventBus:
+    url: broker.example.com
+    protocol: kafka
+    description: Message broker (пример). Технология может быть другой (RabbitMQ/NATS).
+
+channels:
+  home.device.registered:
+    description: Устройство зарегистрировано (intent/configuration event)
+    publish:
+      summary: Home service событие о регистрации устройства
+      operationId: publishDeviceRegistered
+      message:
+        $ref: '#/components/messages/DeviceRegistered'
+
+  home.device.assigned_to_location:
+    description: Устройство привязывается к локации (комнате)
+    publish:
+      summary: Home service публикует событие о привязки устройства в комнате
+      operationId: publishDeviceAssigned
+      message:
+        $ref: '#/components/messages/DeviceAssignedToLocation'
+
+  home.command.issued:
+    description: Команда что отправляется на устройство
+    publish:
+      summary: Home service публикует событие команды
+      operationId: publishCommandIssued
+      message:
+        $ref: '#/components/messages/CommandIssued'
+
+components:
+  messages:
+    DeviceRegistered:
+      name: DeviceRegistered
+      title: DeviceRegistered
+      summary: Устройство было зарегистрировано в доме
+      payload:
+        $ref: '#/components/schemas/DeviceRegisteredEvent'
+
+    DeviceAssignedToLocation:
+      name: DeviceAssignedToLocation
+      title: DeviceAssignedToLocation
+      summary: Устройство было привязано к локации(комнате)
+      payload:
+        $ref: '#/components/schemas/DeviceAssignedToLocationEvent'
+
+    CommandIssued:
+      name: CommandIssued
+      title: CommandIssued
+      summary: Устройству была передана команда
+      payload:
+        $ref: '#/components/schemas/CommandIssuedEvent'
+
+  schemas:
+    EventEnvelope:
+      type: object
+      required: [eventId, occurredAt, type, producer]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+        type:
+          type: string
+          description: Event type name
+        producer:
+          type: string
+          description: Producing service name (e.g., "home-service")
+
+    DeviceRegisteredEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          required: [homeId, device]
+          properties:
+            type:
+              type: string
+              const: DEVICE_REGISTERED
+            homeId:
+              type: string
+              format: uuid
+            device:
+              $ref: '#/components/schemas/DeviceInfo'
+            actor:
+              $ref: '#/components/schemas/Actor'
+
+    DeviceAssignedToLocationEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          required: [homeId, deviceId, locationId]
+          properties:
+            type:
+              type: string
+              const: DEVICE_ASSIGNED_TO_LOCATION
+            homeId:
+              type: string
+              format: uuid
+            deviceId:
+              type: string
+              format: uuid
+            locationId:
+              type: string
+              format: uuid
+            actor:
+              $ref: '#/components/schemas/Actor'
+
+    CommandIssuedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          required: [homeId, command]
+          properties:
+            type:
+              type: string
+              const: COMMAND_ISSUED
+            homeId:
+              type: string
+              format: uuid
+            command:
+              $ref: '#/components/schemas/DeviceCommand'
+            actor:
+              $ref: '#/components/schemas/Actor'
+
+    DeviceInfo:
+      type: object
+      required: [deviceId, name, deviceType, status]
+      properties:
+        deviceId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        deviceType:
+          type: string
+          enum: [UNKNOWN, LIGHT, THERMOSTAT, SENSOR, GATE]
+        status:
+          type: string
+          enum: [ACTIVE, DISABLED]
+        description:
+          type: string
+
+    DeviceCommand:
+      type: object
+      required: [commandId, deviceId, commandType]
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        deviceId:
+          type: string
+          format: uuid
+        commandType:
+          type: string
+          enum: [SYNC, TURN_ON, TURN_OFF, SET_LEVEL]
+        payload:
+          type: object
+          additionalProperties: true
+
+    Actor:
+      type: object
+      required: [id, actorType]
+      properties:
+        id:
+          type: string
+          format: uuid
+        actorType:
+          type: string
+          enum: [USER, SERVICE, INSTALLER]

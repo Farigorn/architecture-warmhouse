@@ -1,0 +1,34 @@
+@startuml
+!include C4_Component.puml
+AddRelTag("async", $textColor=$ARROW_FONT_COLOR, $lineColor=$ARROW_COLOR, $lineStyle=DashedLine())
+
+
+title Диаграмма компонентов для микросервиса "Управления модулями устройств дома"
+    Container(ui, "UI", "Обеспечивает показ страницы управления модулями устройств дома")
+
+Container_Boundary(home_service,"Сервис администрирования домом и управления устройствами") {
+    Component(home_api, "Home Api", "Api endpoint", "Endpoint для администрирование домов")
+    Component(device_api, "Device Api", "Api endpoint", "Endpoint для  управления устройствами")
+    Component(home_service_logic, "Home service", "Обрабатывает администрирование домом")
+    Component(device_service, "Device Service", "Обрабатывает команды для управления устройством")
+    Component(store, "store", "управляет сохранением и чтением")
+    Component(adapter_command, "adapter command", "позволяет обрабатывать и адаптировать инфу для устройства")
+}
+ContainerDb(db, "Database", "Postgres", "Хранение информации о статусе дома и устройства")
+Container_Ext(telemetry, "Telemetry Service")
+Container_Ext(events_log, "Events logs Service")
+
+System_Ext(device, "Device", "Устройство")
+
+Rel(ui, device_api, "Rest", "Передает команды управления устройствами")
+Rel(ui, home_api, "Rest", "передает команды для администрирования домов")
+Rel(adapter_command, device, "адаптирует команды для устройства",  "stream (push)")
+Rel(device_service, telemetry, "публикация событий реестра устройств", $tags="async")
+Rel(device_service, events_log, "отправка события о командe для аудита", $tags="async")
+Rel(home_api, home_service_logic, "передает команду для администрировании дом")
+Rel(device_api, device_service, "передает команды о управлении устройством")
+Rel(device_service, adapter_command, "Доставка команд устройству")
+Rel(home_service_logic, store, "Управляет моделью дома")
+Rel(device_service, store, "Управляет моделью устройства")
+Rel(store, db, "Читает/Пишет")
+@enduml

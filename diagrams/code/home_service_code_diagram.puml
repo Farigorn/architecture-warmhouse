@@ -1,0 +1,135 @@
+@startuml
+!include C4.puml
+
+package "domain" {
+    class Home {
+    - id: HomeId
+    - ownerId: AccountId
+    - address: Address
+    - Locations: List<Location>
+    - devices: Set<Device>
+    + addLocation(LocationName): LocationId
+    + renameLocation(LocationId,LocationName)
+    + removeLocation(LocationId)
+    + changeAddress(Address)
+    + registerDevice(DeviceName, DeviceType): DeviceId
+    + removeDevice(DeviceId)
+    + assignDeviceToLocation(DeviceId,LocationId)
+    + unassignDeviceFromLocation(DeviceId)
+    }
+
+    class Address <<value object>> {
+        - city: String
+        - street: String
+        - house: String
+        - apartment: String
+      }
+
+
+    class Location {
+    - id: LocationId
+    - deviceIds: Set<DeviceId>
+    - name: LocationName
+    }
+
+    class Device {
+    - id: DeviceId
+    - type: DeviceType
+    - status: DeviceStatus
+    - name: DeviceName
+    - description: String
+    }
+
+    class HomeId <<value object>>
+    class LocationId <<value object>>
+    class DeviceId <<value object>>
+    class DeviceName <<value object>>
+    class AccountId <<value object>>
+    class LocationName <<value object>>
+
+
+    enum DeviceType {
+        UNKNOWN
+        LIGHT
+        THERMOSTAT
+        SENSOR
+        GATE
+    }
+
+   enum DeviceStatus {
+     ACTIVE
+     DISABLED
+   }
+
+    Home "1" *-- "0..*" Location
+    Home "1" *-- "0..*" Device
+}
+
+package "application" {
+
+interface HomeRepository <<port>> {
+    + findById(HomeId): Home
+    + save(Home): void
+}
+
+interface DomainEvent <<event>>
+
+interface TelemetryPublisher <<port>> {
+  + publish(event: DomainEvent): void
+}
+
+interface DeviceCommandGateway <<port>> {
+    + send(cmd: DeviceCommand): void
+}
+
+interface EventLogPublisher <<port>> {
+   + publish(event: DomainEvent): void
+}
+
+class DeviceCommand {
+    deviceId: DeviceId
+    commandType: CommandType
+    payload: String
+}
+
+class SendDeviceCommandUseCase {
+    - homes: HomeRepository
+    - gateway: DeviceCommandGateway
+    - audit: EventLogPublisher
+    + handle(HomeId, DeviceCommand): void
+  }
+
+class RegisterDeviceUseCase {
+  - homes: HomeRepository
+  - audit: EventLogPublisher
+  - telemetry: TelemetryPublisher
+  + handle(HomeId, DeviceName, DeviceType): DeviceId
+}
+
+class AssignDeviceToLocationUseCase {
+  - homes: HomeRepository
+  + handle(homeId: HomeId, deviceId: DeviceId, LocationId: LocationId): void
+}
+
+
+enum CommandType {
+    SYNC
+    TURN_ON
+    TURN_OFF
+    SET_LEVEL
+}
+
+SendDeviceCommandUseCase --> HomeRepository
+SendDeviceCommandUseCase --> DeviceCommandGateway
+SendDeviceCommandUseCase --> EventLogPublisher
+SendDeviceCommandUseCase --> DeviceCommand
+
+
+RegisterDeviceUseCase --> HomeRepository
+RegisterDeviceUseCase --> TelemetryPublisher
+RegisterDeviceUseCase --> EventLogPublisher
+
+AssignDeviceToLocationUseCase --> HomeRepository
+}
+
+@enduml

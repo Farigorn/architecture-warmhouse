@@ -1,0 +1,12 @@
+@startuml
+!include C4_Context.puml
+LAYOUT_WITH_LEGEND()
+
+Person(user, "Клиент", "Управляет отоплением и смотрит температуру")
+System(warmhouse, "Монолит Тёплый дом", "Управление отоплением и мониторинг температуры")
+System_Ext(device, "Контроллер отопления", "Измеряет температуру и управляет отоплением")
+
+Rel(user, warmhouse, "Управляет отоплением и просматривает температуру", "Web")
+Rel(warmhouse, device, "Отправляет команды управления отоплением (sync)", "Device API")
+Rel(warmhouse, device, "Опрос температуры и статуса", "Device API")
+@enduml

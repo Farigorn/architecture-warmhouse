@@ -1,0 +1,37 @@
+@startuml
+!include C4_Container.puml
+AddRelTag("async", $textColor=$ARROW_FONT_COLOR, $lineColor=$ARROW_COLOR, $lineStyle=DashedLine())
+
+title Диаграмма контейнеров для приложения умный дом
+Person(user, User, "Пользователь системы")
+System_Boundary(warmhouse, "Система умного дома") {
+    Container(ui, "Web Interface","Web Интерфейс умного дома")
+    Container(event_log, "Event log", "Собирает и хранит события")
+    Container(home_service, Home service, "Сервис управления модулями устройств дома")
+    Container(telemetry, "Telemetry", "Сервис просмотра и хранения телеметрии устройств")
+
+    ContainerDb(event_log_db, "Postgres", "База данных для хранения журналов событий")
+    ContainerDb(home_db, "Postgres", "База данных для хранения информации о доме и подключенных устройствах")
+    ContainerDb(telemetry_db, "Postgres", "База данных для хранения телеметрии")
+}
+
+System_Ext(identity, "Identity Provider", "Провайдер аутентификации")
+
+Rel(ui, identity, "HTTPS (Login)", "Вход в систему")
+Rel(user, ui, "HTTPS")
+Rel(ui, "event_log",  "HTTPS (Bearer token)", "Просматривает журнал событий (аудит)")
+Rel(ui, home_service, "HTTPS (Bearer token)",  "Управляет устройствами дома")
+Rel(ui, "telemetry", "HTTPS (Bearer token)",  "Получает данные с  устройств")
+
+Rel(telemetry, telemetry_db, "Чтение и запись")
+Rel(home_service, home_db, "Чтение, обновление и запись")
+Rel(event_log, event_log_db, "Чтение и запись")
+
+Rel_Neighbor(home_service, telemetry, "Передает данные о  регистрации датчика", $tags="async")
+Rel_Neighbor(home_service, event_log, "аудит команд", $tags="async")
+
+System_Ext(device,"Device", "устройство")
+Rel(home_service, device, "Отправляет команды устройству")
+Rel(device,telemetry,передаёт информацию)
+@enduml
+

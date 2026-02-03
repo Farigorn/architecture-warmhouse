@@ -1,0 +1,22 @@
+@startuml
+!include C4_Component.puml
+AddRelTag("async", $textColor=$ARROW_FONT_COLOR, $lineColor=$ARROW_COLOR, $lineStyle=DashedLine())
+title  Диаграмма компонентов для микросервиса Event logs (сервис для хранения событий)
+     Container(ui, "UI", "Обеспечивает показ страницы журнал действий/событий")
+
+Container_Boundary(event_logs_service, "Event Logs", "Сервис управления событиями устройств"){
+    Component(event_api, "Event api", "Api Endpoint", "Api чтения журнала событий")
+    Component(event_logic, "Event logic", "Обрабатывает входящие события (async) и запросы на чтение журнала")
+    Component(event_store,"event store","управляет сохранением и чтением")
+ }
+
+ContainerDb(db, "Database", "Postgres", "Хранение  информации о событиях устройств")
+
+System_Ext(home_service, "Home service", " Сервис Управления модулями устройств дома")
+
+Rel(ui, event_api, "запрашивает журнал событий")
+Rel(event_api, event_logic, "делегирует  запросы о показе событий")
+Rel(event_logic, event_store, "управляет моделью событий")
+Rel(event_store, db, "Читает/Пишет")
+Rel(home_service, event_logic, "отправляет события о командe для аудита", $tags="async")
+@enduml

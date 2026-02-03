@@ -1,0 +1,30 @@
+@startuml
+!include C4_Component.puml
+AddRelTag("async", $textColor=$ARROW_FONT_COLOR, $lineColor=$ARROW_COLOR, $lineStyle=DashedLine())
+
+LAYOUT_WITH_LEGEND()
+title Диаграмма компонентов для микросервиса "Телеметрия устройств дома"
+Container(ui, "ui", "Обеспечивает показ страницы данных с устройств дома")
+
+Container_Boundary(telemetry, "Сервис Телеметрии") {
+    Component(telemetry_api, "telemetry", "Подписка на телеметрию устройства")
+    Component(telemetry_service, "telemetry service", "Обрабатывает и нормализует телеметрию")
+    Component(adapter, "adapter", "Принимает входящие данные с устройства")
+    Component(store, "telemetry store", "управляет сохранением и чтением")
+}
+
+ContainerDb(db, "Database", "Postgres", "Хранение нужной информации для показа  телеметрии")
+
+
+System_Ext(device, Device, "устройство подключенное к дому")
+Container_Ext(home, Home service, "сервис управления устройствами дома")
+
+Rel(device, adapter, "Поставляет данные",  "stream (push)")
+Rel(adapter, telemetry_service, "Передает данные")
+Rel(telemetry_service, store, "использует")
+Rel(store, db, "jdbs", "Чтение и запись")
+Rel(home, telemetry_service, "Передача инфы регистрации и отключении устройства", $tags="async")
+
+Rel(ui, telemetry_api, "Подписка на телеметрию", "stream (push)")
+Rel(telemetry_api, telemetry_service, "Делегирует получение данных")
+@enduml
