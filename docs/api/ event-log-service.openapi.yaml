@@ -1,0 +1,250 @@
+openapi: 3.1.0
+info:
+  title: Event Log Service API
+  version: 0.0.1
+  description: >
+    API для отслеживания аудита и истории команд/действий.
+servers:
+  - url: https://api.example.com/event-log-service
+
+tags:
+  - name: Home Events
+  - name: Device Events
+  - name: Commands
+  - name: Audit
+
+paths:
+  /homes/{homeId}/events:
+    get:
+      tags: [ Home Events, Audit ]
+      summary: Список событий дома
+      description: >
+        Возвращает неизменяемые события, упорядоченные по времен
+      parameters:
+        - $ref: '#/components/parameters/HomeId'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/Type'
+        - $ref: '#/components/parameters/ActorId'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventPage'
+
+  /homes/{homeId}/devices/{deviceId}/events:
+    get:
+      tags: [ Device Events, Audit ]
+      summary: Список событий для устройства в пределах дома
+      parameters:
+        - $ref: '#/components/parameters/HomeId'
+        - $ref: '#/components/parameters/DeviceId'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/Type'
+        - $ref: '#/components/parameters/ActorId'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventPage'
+
+  /commands/{commandId}:
+    get:
+      tags: [ Commands ]
+      summary: Получить подробную информацию о командах
+      description: >
+        Возвращает записи о командах
+      parameters:
+        - $ref: '#/components/parameters/CommandId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandRecord'
+        '404':
+          description: Not found
+
+components:
+  parameters:
+    HomeId:
+      name: homeId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    DeviceId:
+      name: deviceId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    CommandId:
+      name: commandId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    From:
+      name: from
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date-time
+      description:  Время начала периода (включительно)
+
+    To:
+      name: to
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date-time
+      description: Время окончания периода (исключительно)
+
+    Type:
+      name: type
+      in: query
+      required: false
+      schema:
+        type: string
+      description: Фильтр по типу события
+
+    ActorId:
+      name: actorId
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+      description: Фильтрация по идентификатору субъекта (пользователя/сервиса)
+
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 1000
+        default: 100
+      description: Размер страницы
+
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+      description: Курсор разбивки на страницы, возвращенный в предыдущем ответе
+
+  schemas:
+    EventPage:
+      type: object
+      required: [ items ]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditEvent'
+        nextCursor:
+          type: string
+          nullable: true
+          description: Курсор для перехода к следующей странице (при наличии)
+
+    AuditEvent:
+      type: object
+      required: [ id, occurredAt, type, scope, payload ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+        type:
+          type: string
+          description: Тип события ("DEVICE_REGISTERED", "COMMAND_ISSUED")
+        scope:
+          $ref: '#/components/schemas/EventScope'
+        actor:
+          $ref: '#/components/schemas/Actor'
+        payload:
+          type: object
+          additionalProperties: true
+          description: Данные, относящиеся к конкретному событию
+
+    EventScope:
+      type: object
+      required: [ homeId ]
+      properties:
+        homeId:
+          type: string
+          format: uuid
+        deviceId:
+          type: string
+          format: uuid
+          nullable: true
+        roomId:
+          type: string
+          format: uuid
+          nullable: true
+
+    Actor:
+      type: object
+      required: [ id, type ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/ActorType'
+
+    ActorType:
+      type: string
+      enum: [ USER, SERVICE, INSTALLER ]
+
+    CommandRecord:
+      type: object
+      required: [ commandId, homeId, deviceId, type, issuedAt ]
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        homeId:
+          type: string
+          format: uuid
+        deviceId:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/CommandType'
+        issuedAt:
+          type: string
+          format: date-time
+        payload:
+          type: object
+          additionalProperties: true
+        actor:
+          $ref: '#/components/schemas/Actor'
+
+    CommandType:
+      type: string
+      enum: [ SYNC, TURN_ON, TURN_OFF, SET_LEVEL ]

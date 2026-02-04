@@ -1,0 +1,46 @@
+@startuml
+    class homes<<table>> {
+        id: uuid <<PK>>
+        owner_id: uuid
+        city: varchar
+        street: varchar
+        apartment: varchar
+        created_at: timestamp
+        updated_at: timestamp
+    }
+
+    class Locations<<table>> {
+        id: uuid <<PK>>
+        home_id: uuid <<FK>>
+        name: varchar
+        created_at: timestamp
+        updated_at: timestamp
+    }
+
+    class devices<<table>> {
+        id: uuid <<PK>>
+        home_id: uuid <<FK>>
+        name: varchar
+        type: varchar
+        status: varchar
+        description: varchar
+        created_at: timestamp
+        updated_at: timestamp
+    }
+
+    class Location_device_assignments <<table>> {
+        * Location_id : uuid <<FK>>
+        * device_id : uuid <<FK>>
+         assigned_at : timestamp
+         assigned_by : uuid
+         --
+         UNIQUE(device_id)
+
+    }
+
+    homes  ||--o{ Locations : home_id
+    homes  ||--o{ devices : home_id
+
+    Locations  ||--o{ Location_device_assignments : Location_id
+    devices ||--o{ Location_device_assignments : device_id
+@enduml

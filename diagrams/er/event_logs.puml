@@ -1,0 +1,32 @@
+@startuml
+hide methods
+skinparam classAttributeIconSize 0
+
+class events <<table>> {
+  + id : uuid <<PK>>
+  --
+  + occurred_at : timestamptz
+  + event_type : varchar         'COMMAND_ISSUED, DEVICE_ADDED'
+  + correlation_id : uuid
+  + causation_id : uuid
+  --
+  + actor_type : varchar         'USER/SERVICE/INSTALLER'
+  + actor_id : varchar
+  + actor_display : varchar
+  --
+  + payload_json : jsonb
+}
+
+class event_scopes <<table>> {
+  + id : uuid <<PK>>
+  --
+  + event_id : uuid <<FK>>
+  + home_id : uuid
+  + device_id : uuid
+  + room_id : uuid
+  + scope_type : varchar         'HOME/DEVICE/ROOM (опционально)'
+}
+
+events ||--o{ event_scopes : одно событие → много привязанных обьектов (напрмер дом)).
+
+@enduml

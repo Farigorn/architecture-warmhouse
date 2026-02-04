@@ -1,0 +1,42 @@
+@startuml
+hide methods
+skinparam classAttributeIconSize 0
+class devices <<table>> {
+    + id : uuid <<PK>>
+    --
+    + home_id : uuid
+    + external_device_id : uuid (ссылка на логическое устройство)
+    + device_type : varchar
+    + display_name : varchar
+    + capabilities_json : jsonb
+    + created_at : timestamp
+    + updated_at : timestamp
+  }
+
+  class device_state <<table>> {
+    + device_id : uuid <<PK, FK>>
+    --
+    + home_id : uuid
+    + last_reported_at : timestamp
+    + connection_status : varchar  'ONLINE/OFFLINE/UNKNOWN'
+    + state_json : jsonb
+    + battery_level : numeric
+    + updated_at : timestamp
+  }
+
+  class telemetry_points <<table>> {
+    + id : uuid <<PK>>
+    --
+    + device_id : uuid <<FK>>
+    + home_id : uuid
+    + reported_at : timestamp
+    + received_at : timestamp
+    + values_json : jsonb
+    + quality : varchar            'OK/SUSPECT/BAD (опционально)'
+    + source : varchar             'DEVICE/GATEWAY/SIMULATOR (опционально))'
+  }
+
+  devices ||--|| device_state : один девайс → один последний статус/снимок
+  devices ||--o{ telemetry_points : один девайс → много точек телеметрии (история)
+
+@enduml

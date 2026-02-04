@@ -1,0 +1,184 @@
+openapi: 3.1.0
+info:
+  title: Telemetry Api Service
+  version: 0.0.1
+  description: >
+    API только для чтения фактического состояния устройств и истории телеметрии.
+
+tags:
+  - name: Home State
+  - name: Device State
+  - name: Telemetry History
+  - name: Streaming
+
+paths:
+  /homes/{homeId}/state:
+    get:
+      tags: [ Home state ]
+      summary: Получить последнее фактическое состояние всех устройств в доме
+      parameters:
+        - $ref: '#/components/parameters/HomeId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HomeStateView'
+
+  /homes/{homeId}/devices/{deviceId}/state:
+    get:
+      tags: [ Device State ]
+      summary: Получить последнее фактическое состояние конкретного устройства
+      parameters:
+        - $ref: '#/components/parameters/HomeId'
+        - $ref: '#/components/parameters/DeviceId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceStateView'
+        '404':
+          description: Not found
+
+  /homes/{homeId}/devices/{deviceId}/telemetry:
+    get:
+      tags: [ Telemetry History ]
+      summary: Получить измерения телеметрии устройства за период времени
+      parameters:
+        - $ref: '#/components/parameters/HomeId'
+        - $ref: '#/components/parameters/DeviceId'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelemetrySeriesView'
+
+
+components:
+  parameters:
+    HomeId:
+      name: homeId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    DeviceId:
+      name: deviceId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    From:
+      name: from
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date-time
+      description: Время начала периода (включительно)
+
+    To:
+      name: to
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date-time
+      description: Время окончания периода (исключительно)
+
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 5000
+        default: 500
+      description: Максимальное количество точек в ответе
+
+  schemas:
+    HomeStateView:
+      type: object
+      required: [ homeId, asOf, devices ]
+      properties:
+        homeId:
+          type: string
+          format: uuid
+        asOf:
+          type: string
+          format: date-time
+          description: Время формирования снимка состояния
+        devices:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeviceStateView'
+
+    DeviceStateView:
+      type: object
+      required: [ deviceId, connection, reportedAt, state ]
+      properties:
+        deviceId:
+          type: string
+          format: uuid
+        connection:
+          $ref: '#/components/schemas/ConnectionStatus'
+        reportedAt:
+          type: string
+          format: date-time
+          description: Время последнего сообщения устройства (телеметрии)
+        state:
+          type: object
+          additionalProperties: true
+          description: >
+            Фактическое состояние устройства.
+            Схема зависит от типа устройства и может расширяться со временем.
+
+    TelemetrySeriesView:
+      type: object
+      required: [ deviceId, from, to, points ]
+      properties:
+        deviceId:
+          type: string
+          format: uuid
+        from:
+          type: string
+          format: date-time
+          nullable: true
+        to:
+          type: string
+          format: date-time
+          nullable: true
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/TelemetryPoint'
+
+    TelemetryPoint:
+      type: object
+      required: [ ts, values ]
+      properties:
+        ts:
+          type: string
+          format: date-time
+        values:
+          type: object
+          additionalProperties: true
+          description: >
+            Значения измерений на момент времени.
+
+    ConnectionStatus:
+      type: string
+      enum: [ ONLINE, OFFLINE, UNKNOWN ]

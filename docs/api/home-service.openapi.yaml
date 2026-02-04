@@ -1,0 +1,269 @@
+openapi: 3.1.0
+info:
+  title: Home Api Service
+  version: 0.0.1
+  description: API для администрирования дома, локаций и устройств
+tags:
+  - name: Homes
+  - name: Locations
+  - name: Devices
+  - name: Commands
+paths:
+  /homes:
+    post:
+      tags: [ Homes ]
+      summary: Создание дома
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateHomeRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateHomeResponse'
+
+  /homes/{homeId}:
+    get:
+      tags: [ Homes ]
+      summary: Получение деталей дома (конфигурации)
+      parameters:
+        - $ref: '#/components/parameters/HomeId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HomeView'
+  /homes/{homeId}/locations:
+    post:
+      tags: [ Locations ]
+      summary: Добавляет локацию (комнату) в дом
+      parameters:
+        - $ref: '#/components/parameters/HomeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddLocationRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddLocationResponse'
+  /homes/{homeId}/devices:
+    post:
+      tags: [ Devices ]
+      summary: Регистрирует девайс в доме
+      parameters:
+        - $ref: '#/components/parameters/HomeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterDeviceRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterDeviceResponse'
+  /homes/{homeId}/devices/{deviceId}/assign:
+    post:
+      tags: [ Devices ]
+      description: Привязывает устройство к локации
+      parameters:
+        - $ref: '#/components/parameters/HomeId'
+        - $ref: '#/components/parameters/DeviceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignDeviceRequest'
+      responses:
+        '204':
+          description: Assigned
+  /homes/{homeId}/commands:
+    post:
+      tags: [ Commands ]
+      summary: Отправляет команду на устройство
+      description: >
+        Home service не подтверждает физическое выполнение. Фактическое состояние передается через службу телеметрии
+      parameters:
+        - $ref: '#/components/parameters/HomeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendDeviceCommandRequest'
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendDeviceCommandResponse'
+
+
+
+components:
+  parameters:
+    HomeId:
+      name: homeId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    DeviceId:
+      name: deviceId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    CreateHomeRequest:
+      type: object
+      required: [ ownerId, address ]
+      properties:
+        ownerId:
+          type: string
+          format: uuid
+        address:
+          $ref: '#/components/schemas/Address'
+    
+    CreateHomeResponse:
+      type: object
+      required: [ homeId ]
+      properties:
+        homeId:
+          type: string
+          format: uuid
+    
+    Address:
+      type: object
+      required: [ city, street, house ]
+      properties:
+        city: { type: string }
+        street: { type: string }
+        house: { type: string }
+        apartment: { type: string, nullable: true }
+    
+    HomeView:
+      type: object
+      required: [ id, ownerId, address, locations, devices ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        ownerId:
+          type: string
+          format: uuid
+        address:
+          $ref: '#/components/schemas/Address'
+        locations:
+          type: array
+          items:
+            $ref: '#/components/schemas/LocationView'
+        devices:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeviceView'
+    
+    LocationView:
+      type: object
+      required: [ id, name ]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    
+    DeviceView:
+      type: object
+      required: [ id, name, type, status ]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        type:
+          $ref: '#/components/schemas/DeviceType'
+        status:
+          $ref: '#/components/schemas/DeviceStatus'
+        LocationId:
+          type: string
+          format: uuid
+          nullable: true
+    
+    AddLocationRequest:
+      type: object
+      required: [ name ]
+      properties:
+        name: { type: string }
+    
+    AddLocationResponse:
+      type: object
+      required: [ LocationId ]
+      properties:
+        LocationId: { type: string, format: uuid }
+    
+    RegisterDeviceRequest:
+      type: object
+      required: [ name, type ]
+      properties:
+        name: { type: string }
+        type:
+          $ref: '#/components/schemas/DeviceType'
+    
+    RegisterDeviceResponse:
+      type: object
+      required: [ deviceId ]
+      properties:
+        deviceId: { type: string, format: uuid }
+    
+    AssignDeviceRequest:
+      type: object
+      required: [ LocationId ]
+      properties:
+        LocationId: { type: string, format: uuid }
+    
+    SendDeviceCommandRequest:
+      type: object
+      required: [ deviceId, type ]
+      properties:
+        deviceId: { type: string, format: uuid }
+        type:
+          $ref: '#/components/schemas/CommandType'
+        payload:
+          type: object
+          additionalProperties: true
+          description: Arbitrary command payload
+    
+    SendDeviceCommandResponse:
+      type: object
+      required: [ commandId ]
+      properties:
+        commandId: { type: string, format: uuid }
+    
+    DeviceType:
+      type: string
+      enum: [ UNKNOWN, LIGHT, THERMOSTAT, SENSOR, GATE ]
+    
+    DeviceStatus:
+      type: string
+      enum: [ ACTIVE, DISABLED ]
+    
+    CommandType:
+      type: string
+      enum: [ SYNC, TURN_ON, TURN_OFF, SET_LEVEL ]
+
