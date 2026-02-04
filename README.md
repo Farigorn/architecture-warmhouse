@@ -30,12 +30,11 @@
 
 ### 3. Определение доменов и границы контекстов
 
-1) Домен Умный Дом Core_Domain
-
-2) Домен Управление устройствами
-
-3) Домен Телеметрия
-
+1) Домен Умный Дом Core_Domain. Границы контекста: Home service
+2) Домен Управление устройствами Supporting Domain 
+3) Домен Телеметрия Supporting Domain  Границы контекста Telemetry service
+4) Поддомен Аудит/Журнал событий. Границы контекста в Event Log
+ 
 
 ### **4. Проблемы монолитного решения**
 
@@ -48,7 +47,7 @@
 
 Чтобы добавить ссылку в файл Readme.md, нужно использовать синтаксис Markdown. Это делают так:
 
-[monolit_warmhouse.puml](diagrams/context/monolit_warmhouse.puml)
+![monolit_warmhouse.png](diagrams/context/png/monolit_warmhouse.png)
 
 # Задание 2. Проектирование микросервисной архитектуры
 
@@ -57,20 +56,20 @@
 диаграммы C4, они и так это покажут.
 
 **Диаграмма контейнеров (Containers)**
-
-[warmhouse_container.puml](diagrams/container/warmhouse_container.puml)
+![warmhouse_container.png](diagrams/container/png/warmhouse_container.png)
 
 **Диаграмма компонентов (Components)**
-[event_logs_component.puml](diagrams/component/event_logs_component.puml)
-[home_service_component.puml](diagrams/component/home_service_component.puml)
-[telemetry_service.component.puml](diagrams/component/telemetry_service.component.puml)
+![event_logs_component.png](diagrams/component/png/event_logs_component.png)
+![home_service_component.png](diagrams/component/png/home_service_component.png)
+![telemetry_service.component.png](diagrams/component/png/telemetry_service.component.png)
 **Диаграмма кода (Code)**
 
 [home_service_code_diagram.puml](diagrams/code/home_service_code_diagram.puml)
 
 # Задание 3. Разработка ER-диаграммы
-[homes_database.puml](diagrams/er/homes_database.puml)
-
+![event_logs.png](diagrams/er/png/event_logs.png)
+![homes_database.png](diagrams/er/png/homes_database.png)
+![telemetry_database.png](diagrams/er/png/telemetry_database.png)
 # Задание 4. Создание и документирование API
 
 ### 1. Тип API
